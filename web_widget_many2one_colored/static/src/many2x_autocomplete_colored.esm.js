@@ -2,6 +2,7 @@
 
 import {AutoCompleteColored} from "./autocomplete_colored.esm";
 import {Many2XAutocomplete} from "@web/views/fields/relational_utils";
+import {onWillUpdateProps} from "@odoo/owl";
 
 export class Many2XAutocompleteColored extends Many2XAutocomplete {
     static props = {
@@ -20,6 +21,12 @@ export class Many2XAutocompleteColored extends Many2XAutocomplete {
     setup() {
         super.setup();
         this._color = this.props.color;
+        // The field does not wait for its color: it arrives in a later props update.
+        onWillUpdateProps((nextProps) => {
+            if (nextProps.color !== this.props.color) {
+                this._color = nextProps.color;
+            }
+        });
     }
 
     get inputClass() {

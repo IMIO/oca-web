@@ -1,14 +1,14 @@
 /** @odoo-module */
 
-import {onWillStart, onWillUpdateProps} from "@odoo/owl";
+import {onWillUpdateProps} from "@odoo/owl";
 import {Many2OneField} from "@web/views/fields/many2one/many2one_field";
 import {Many2XAutocompleteColored} from "./many2x_autocomplete_colored.esm";
+import {NO_COLOR} from "./many2one_colors_service.esm";
 import {registry} from "@web/core/registry";
 import {useService} from "@web/core/utils/hooks";
 
 const DEFAULT_COLOR_FIELD = "color";
 const COLOR_FIELD_OPTION_NAME = "color_field";
-const NO_COLOR = 0;
 
 function resIDFromProps(props) {
     const value = "value" in props ? props.value : props.record.data[props.name];
@@ -38,13 +38,16 @@ export class Many2OneColoredField extends Many2OneField {
 
     setup() {
         super.setup();
-        this.orm = useService("orm");
+        this.colors = useService("many2one_colors");
         this._colorField = this.props.colorField || DEFAULT_COLOR_FIELD;
         this.state.color = NO_COLOR;
         this._currentID = null;
 
-        onWillStart(() => this.loadColor(resIDFromProps(this.props)));
-        onWillUpdateProps((nextProps) => this.loadColor(resIDFromProps(nextProps)));
+        // Not awaited: the label shows first, the color when the answer arrives.
+        this.loadColor(resIDFromProps(this.props));
+        onWillUpdateProps((nextProps) => {
+            this.loadColor(resIDFromProps(nextProps));
+        });
     }
 
     get Many2XAutocompleteProps() {
@@ -64,8 +67,10 @@ export class Many2OneColoredField extends Many2OneField {
             this.state.color = NO_COLOR;
             return;
         }
-        const records = await this.orm.read(this.relation, [resID], [this._colorField]);
-        this.state.color = records[0][this._colorField];
+        const color = await this.colors.load(this.relation, this._colorField, resID);
+        if (resID === this._currentID) {
+            this.state.color = color;
+        }
     }
 
     get _color() {
